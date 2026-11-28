@@ -87,6 +87,7 @@ _REJECTION_TEXT = {
     "items.device.inert": "Nothing happens.",
     "items.scroll.spent": "The scroll is spent.",
     "items.scroll.no_such_spell": "That spell isn't on the scroll.",
+    "items.scroll.unknown_spell": "Nobody here can make sense of that scroll's spell.",
     "items.scroll.wrong_caster": "This character can't read that scroll.",
     "items.purchase.insufficient_funds": "Not enough gold.",
     "items.purchase.not_stocked": "The provisioner doesn't sell that.",
