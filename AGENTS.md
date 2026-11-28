@@ -94,3 +94,4 @@ Skills, loaded on demand: `api-surface` (every `/api/` route and its shape), `ve
 - Repository at <https://github.com/mmacy/osr-web> (`origin`). `main` takes pull requests only.
 - `saves/*.json` and `.playwright-cli/` are gitignored scratch output.
 - `uv sync` fails in a git worktree under `.claude/worktrees/`: uv resolves the editable path dependency `../osrlib-python` relative to the checkout, so a worktree must sit beside the engine, a sibling directory in the same parent as `osrlib-python`. Make a worktree by hand as a sibling (`git worktree add ../osr-web-<branch>`).
+
