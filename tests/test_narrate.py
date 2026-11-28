@@ -1076,6 +1076,8 @@ class TestGateRefusals:
             "magic.cast.unknown_target",
             "magic.cast.invisible_target",
             "magic.cast.target_must_be_creature",
+            # Since 2.13.0: a scroll whose spell the session lacks or no class casts.
+            "items.scroll.unknown_spell",
         )
         for code in codes:
             text = rejection_text(SimpleNamespace(code=code))
