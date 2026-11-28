@@ -161,3 +161,4 @@ Three licenses, split by kind of material.
 If you host a public instance, the running server transmits Open Game Content to every browser it serves. Keep `LICENSE-OGL.md` with your deployment.
 
 osr-web is an independent project, not affiliated with or endorsed by Necrotic Gnome. "Old-School Essentials" is a trademark of Necrotic Gnome. The name appears in the Section 15 notice and here only to identify the source of the Open Game Content, and no claim of compatibility is made.
+
