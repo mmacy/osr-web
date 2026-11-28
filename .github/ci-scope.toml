@@ -1,0 +1,72 @@
+# Which CI checks each change needs. The changes job in ci.yml reads this file through
+# ci_scope.py, and tests/test_ci_scope.py checks it against the test sources, the checks
+# named under [[script]], and the workflow, so a new reader of a mapped file cannot be
+# left out silently.
+#
+# A file that matches a [[prose]] rule needs only that rule's checks: the test files in
+# `tests` and the jobs in `jobs`. A file that matches no rule is code and runs every job,
+# except that a job with `skip_for` skips when every code file matches that list. Patterns
+# use GitHub's filter syntax, and a leading ! takes back what earlier patterns matched.
+#
+# To map a new prose file, add a rule with every test file and job that reads it. A rule
+# with no tests and no jobs is prose that nothing reads, and its patterns must also be the
+# paths-ignore list in ci.yml, in the same order. To add a reader, add its test file to the
+# rule of each file it reads; the drift test fails until you do.
+
+# The job that runs the whole unit suite. When it runs, no test file runs on its own.
+suite = "tests"
+
+# ruff, pyright, oxlint, the app.js version check, and the unit suite read Python, the
+# client, and content. No unit test reads docs/images/: the screenshot gate's tests build
+# their own images in a temporary directory.
+[jobs.tests]
+skip_for = ["docs/images/**"]
+
+# The capture serves the app (server/, static/, content/), drives it from tests/screenshots/
+# with tests/assets/, and checks the result with scripts/check_screenshots.py. It imports
+# tests/__init__.py but no unit test file, and never runs the app.js version check.
+[jobs.screenshots]
+skip_for = ["tests/test_*.py", "scripts/check_app_version.py"]
+
+# Prose that no test or check reads. A new rule file under .claude/rules/ is not listed
+# here, so it counts as code until someone maps it.
+[[prose]]
+paths = [
+  "CLAUDE.md",
+  "SECURITY.md",
+  ".claude/skills/**",
+  ".claude/rules/authored-layer.md",
+  ".claude/rules/content.md",
+  ".claude/rules/engine-facts.md",
+  ".claude/rules/licensing.md",
+  ".claude/rules/narration.md",
+  ".claude/rules/opening-flow.md",
+  ".claude/rules/screenshots.md",
+  "specs/**",
+]
+
+# tests/test_gates.py checks that the guide and the client rule describe the real gate.
+[[prose]]
+paths = ["AGENTS.md", ".claude/rules/client.md"]
+tests = ["tests/test_gates.py"]
+
+# scripts/check_screenshots.py checks the README's image references against docs/images/
+# and the capture's manifest, so a README change needs the capture.
+[[prose]]
+paths = ["README.md"]
+jobs = ["screenshots"]
+
+# Python checks that CI runs outside the unit suite, and the jobs that run them.
+[[script]]
+path = "scripts/check_screenshots.py"
+jobs = ["screenshots"]
+
+[[mention]]
+file = "tests/test_check_screenshots.py"
+token = "README.md"
+why = "Every test writes its own README.md in a temporary repository."
+
+[[mention]]
+file = "tests/test_check_app_version.py"
+token = "README.md"
+why = "It writes a README.md into a temporary repository as a non-client change."
