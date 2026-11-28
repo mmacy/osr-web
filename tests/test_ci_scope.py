@@ -18,6 +18,7 @@ The map says which checks each prose file needs. These tests keep it honest in f
 
 import ast
 import importlib.util
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -226,7 +227,7 @@ def _run(*jobs: str, tests: str = "") -> dict[str, str]:
         (["server/app.py"], _run("tests", "screenshots")),
         (["static/app.js"], _run("tests", "screenshots")),
         (["content/cold-vein.json"], _run("tests", "screenshots")),
-        (["docs/images/automap.png"], _run("screenshots")),
+        (["docs/images/automap.png"], _run("tests", "screenshots")),
         (["tests/test_party.py"], _run("tests")),
         (["scripts/check_app_version.py"], _run("tests")),
         (["tests/screenshots/drive.py"], _run("tests", "screenshots")),
@@ -242,3 +243,176 @@ def _run(*jobs: str, tests: str = "") -> dict[str, str]:
 )
 def test_representative_changes(paths: list[str], expected: dict[str, str]):
     assert _verdict(paths) == expected
+
+
+# The boundary tests. Each job's `skip_for` list claims that no file the job runs or builds from can reach
+# a skipped path. `roots` in the map names those files. The tests follow every import from the roots into
+# the repository, transitively, and fail when an import resolves to a skipped path or when a reached file
+# holds a string constant that names a skipped path (detected the way the reader scan above detects reads).
+# `ts_roots` does the same for TypeScript, from relative and `@/` import specifiers alone, and `ts_within`
+# lists the only places those imports may lead. An `[[jobs.<id>.allow]]` entry
+# records a reached file whose constants name a skipped path without making the job depend on it.
+
+# Test helpers import one another bare (`from test_documents import ...`), so tests/ is a source root too.
+_SOURCE_DIRS = [REPO, REPO / "src", REPO / "tests"]
+
+_TS_IMPORT = re.compile(
+    r"""(?:^|[\s;])(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]"""
+    r"""|\bimport\(\s*['"]([^'"]+)['"]\s*\)|\brequire\(\s*['"]([^'"]+)['"]\s*\)""",
+    re.MULTILINE,
+)
+
+
+def _tracked(patterns: list[str], suffixes: tuple[str, ...]) -> list[str]:
+    files = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True).stdout
+    return [path for path in files.splitlines() if path.endswith(suffixes) and ci_scope.matches(path, patterns)]
+
+
+def _resolve_module(name: str) -> str | None:
+    """The repository file that an absolute module name imports, or None for a module from outside."""
+    parts = name.split(".")
+    for base in _SOURCE_DIRS:
+        for candidate in (base.joinpath(*parts).with_suffix(".py"), base.joinpath(*parts, "__init__.py")):
+            if candidate.is_file():
+                return str(candidate.relative_to(REPO))
+    return None
+
+
+def _package_of(path: str) -> list[str]:
+    """The dotted package that a repository file belongs to, as import statements inside it see it."""
+    parts = Path(path).with_suffix("").parts
+    if parts and parts[0] == "src":
+        parts = parts[1:]
+    return list(parts[:-1])
+
+
+def _python_imports(path: str) -> set[str]:
+    """Every repository file that one Python file imports, including each package `__init__` on the way."""
+    tree = ast.parse((REPO / path).read_text(encoding="utf-8"))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                package = _package_of(path)
+                base = package[: len(package) - node.level + 1] if node.level > 1 else package
+                prefix = ".".join([*base, node.module] if node.module else base)
+            else:
+                prefix = node.module or ""
+            names.add(prefix)
+            names.update(f"{prefix}.{alias.name}" for alias in node.names)
+    resolved = set()
+    for name in names:
+        parts = name.split(".")
+        for end in range(1, len(parts) + 1):
+            target = _resolve_module(".".join(parts[:end]))
+            if target:
+                resolved.add(target)
+    # A module run as a script sees its own directory first, so a bare import may name a sibling file.
+    for name in names:
+        sibling = (REPO / path).parent / f"{name.split('.')[0]}.py"
+        if sibling.is_file():
+            resolved.add(str(sibling.relative_to(REPO)))
+    return resolved
+
+
+def _ts_imports(path: str) -> set[str]:
+    """The repository paths that one TypeScript file's relative and `@/` import specifiers point to."""
+    text = (REPO / path).read_text(encoding="utf-8")
+    targets = set()
+    for match in _TS_IMPORT.finditer(text):
+        spec = next(group for group in match.groups() if group)
+        if spec.startswith("@/"):
+            base = REPO / "frontend" / "src" / spec[2:]
+        elif spec.startswith("."):
+            base = (REPO / path).parent / spec
+        else:
+            continue
+        targets.add(os.path.relpath(base.resolve(), REPO))
+    return targets
+
+
+def _reached(roots: list[str]) -> set[str]:
+    seen: set[str] = set()
+    queue = _tracked(roots, (".py",))
+    while queue:
+        path = queue.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        queue.extend(_python_imports(path) - seen)
+    return seen
+
+
+def _skip_tokens(skip_for: list[str]) -> list[str]:
+    return _tokens({"paths": [pattern for pattern in skip_for if not pattern.startswith("!")]})
+
+
+def _allowed(job: str, file: str) -> bool:
+    return any(entry["file"] == file for entry in SCOPE["jobs"][job].get("allow", []))
+
+
+GATED = [job for job, settings in SCOPE["jobs"].items() if settings.get("skip_for")]
+
+
+def test_every_gated_job_names_its_roots():
+    missing = [job for job in GATED if not SCOPE["jobs"][job].get("roots") and not SCOPE["jobs"][job].get("ts_roots")]
+    assert missing == []
+
+
+@pytest.mark.parametrize("job", GATED)
+def test_no_import_from_a_job_reaches_a_skipped_path(job: str):
+    settings = SCOPE["jobs"][job]
+    crossings = sorted(
+        path for path in _reached(settings.get("roots", [])) if ci_scope.matches(path, settings["skip_for"])
+    )
+    assert crossings == []
+
+
+@pytest.mark.parametrize("job", GATED)
+def test_no_file_a_job_reaches_names_a_skipped_path(job: str):
+    settings = SCOPE["jobs"][job]
+    tokens = _skip_tokens(settings["skip_for"])
+    named = sorted(
+        f"{path} names {token}"
+        for path in _reached(settings.get("roots", []))
+        if path != THIS_FILE and not _allowed(job, path)
+        for token in tokens
+        if _reads(_constants(REPO / path), token)
+    )
+    assert named == []
+
+
+@pytest.mark.parametrize("job", GATED)
+def test_no_typescript_import_from_a_job_reaches_a_skipped_path(job: str):
+    settings = SCOPE["jobs"][job]
+    crossings = sorted(
+        f"{path} imports {target}"
+        for path in _tracked(settings.get("ts_roots", []), (".ts", ".tsx", ".js", ".mjs"))
+        for target in _ts_imports(path)
+        if ci_scope.matches(target, settings["skip_for"])
+        or any(ci_scope.matches(candidate, settings["skip_for"]) for candidate in _candidates(target))
+        or (settings.get("ts_within") and not ci_scope.matches(target, settings["ts_within"]))
+    )
+    assert crossings == []
+
+
+def _candidates(target: str) -> list[str]:
+    return [target + suffix for suffix in (".ts", ".tsx", "/index.ts", "/index.tsx")]
+
+
+_SNIPPET = re.compile(r"""--8<--\s+["']([^"':]+)""")
+
+
+@pytest.mark.skipif("docs" not in GATED, reason="this project does not gate a docs job")
+def test_no_snippet_in_the_site_reaches_a_path_the_docs_job_skips():
+    skip_for = SCOPE["jobs"]["docs"]["skip_for"]
+    pages = [path for path in _tracked(["docs/**"], (".md",))]
+    crossings = sorted(
+        f"{page} excerpts {target}"
+        for page in pages
+        for target in _SNIPPET.findall((REPO / page).read_text(encoding="utf-8"))
+        if ci_scope.matches(target, skip_for)
+    )
+    assert crossings == []

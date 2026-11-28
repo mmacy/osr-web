@@ -16,17 +16,17 @@
 # The job that runs the whole unit suite. When it runs, no test file runs on its own.
 suite = "tests"
 
-# ruff, pyright, oxlint, the app.js version check, and the unit suite read Python, the
-# client, and content. No unit test reads docs/images/: the screenshot gate's tests build
-# their own images in a temporary directory.
+# Runs for every code change. Its tests import scripts/check_screenshots.py, whose default
+# paths point at docs/images/, and only the tests' own arguments keep them in a temporary
+# directory. No test can check that cheaply, so docs/images/ is not skipped here.
 [jobs.tests]
-skip_for = ["docs/images/**"]
 
 # The capture serves the app (server/, static/, content/), drives it from tests/screenshots/
 # with tests/assets/, and checks the result with scripts/check_screenshots.py. It imports
 # tests/__init__.py but no unit test file, and never runs the app.js version check.
 [jobs.screenshots]
 skip_for = ["tests/test_*.py", "scripts/check_app_version.py"]
+roots = ["server/**", "tests/__init__.py", "tests/screenshots/**", "scripts/check_screenshots.py"]
 
 # Prose that no test or check reads. A new rule file under .claude/rules/ is not listed
 # here, so it counts as code until someone maps it.
