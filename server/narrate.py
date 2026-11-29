@@ -235,7 +235,7 @@ def _found_phrase(token: str) -> str:
     might add later, leaves the plain phrase. A token cannot separate an area
     whose id itself ends in a direction word, such as `hall:north`, found in the
     searched area, from area `hall` found through its north door. That token reads as
-    the door.
+    the door until the engine gives the place its own handle (mmacy/osrlib-python#513).
 
     Deliberately session-free: the party's current position is not the searched
     one on a whole-log re-render, so the phrase uses only what the token states.
