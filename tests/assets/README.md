@@ -11,7 +11,7 @@ adventure. Two of them, with different jobs:
 
 ## `barrow-adventure.json`
 
-"The Barrow of the Ninth" — one dungeon (`barrow`), one 4 × 1 level, the town Threshold one travel
+"The Barrow of the Ninth" — one dungeon (`barrow`), one 4 × 1 level, the town Startingdale one travel
 turn away, and a quest that concludes the adventure. It is the quest-carrying adventure document the
 journal and quest-log tests drive (`tests/test_quest_log.py`), and it is checked in because osrlib
 ships no such document at all: its quest goldens (`phase15_quest.json` and friends) are run dumps —
@@ -37,7 +37,7 @@ Path('tests/assets/barrow-adventure.json').write_text(json.dumps(doc, indent=2) 
 
 `stamp_document` writes the *installed* library's version into `engine_version`, so regenerate this
 only from a checkout whose version is the one the file should claim. This copy reads
-`schema_version: 3` / `engine_version: "1.6.0"`, generated against osrlib 1.6.0. Nothing compares
+`schema_version: 4` / `engine_version: "2.17.0"`, generated against osrlib 2.17.0. Nothing compares
 that field — an adventure envelope is checked, never migrated — but the file should not name an
 engine it was not built from.
 

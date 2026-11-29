@@ -69,7 +69,7 @@ def passage_adventure() -> Adventure:
     )
     return Adventure(
         name="The Passage Keep",
-        town=TownSpec(name="Threshold", travel_turns={DUNGEON: 0}),
+        town=TownSpec(name="Startingdale", travel_turns={DUNGEON: 0}),
         dungeons=(DungeonSpec(id=DUNGEON, name="Keep", levels=(level_1, level_2)),),
     )
 

@@ -1,18 +1,20 @@
 {
   "kind": "adventure",
-  "schema_version": 3,
-  "engine_version": "1.6.0",
+  "schema_version": 4,
+  "engine_version": "2.17.0",
   "payload": {
     "name": "The Barrow of the Ninth",
     "description": "A shrine, a crypt, and one errand that ends the adventure.",
     "hooks": [],
+    "party": null,
     "town": {
-      "name": "Threshold",
+      "name": "Startingdale",
       "description": "",
       "services": [],
       "travel_turns": {
         "barrow": 1
-      }
+      },
+      "healing_prices": {}
     },
     "dungeons": [
       {
@@ -54,6 +56,7 @@
                     "id": "reliquary",
                     "kind": "treasure_cache",
                     "description": "A reliquary of blackened silver.",
+                    "referee_notes": "",
                     "cell": [
                       2,
                       0
@@ -97,13 +100,15 @@
             "wandering": {
               "chance_in_six": 0,
               "interval_turns": 2,
-              "table": null
+              "table": null,
+              "enabled": true
             },
             "entrance": [
               0,
               0
             ],
-            "guidance": ""
+            "guidance": "",
+            "light": "dark"
           }
         ]
       }
@@ -114,6 +119,8 @@
         "item_type": "gear",
         "id": "votive_idol",
         "name": "Votive idol of jade",
+        "display_name": "Votive idol of jade",
+        "display_name_plural": "Votive idols of jade",
         "cost_gp": 0,
         "lot_size": 1,
         "capacity_coins": null,
@@ -122,6 +129,7 @@
         "overrides_applied": []
       }
     ],
+    "spells": [],
     "triggers": [
       {
         "id": "barrow-mouth",
