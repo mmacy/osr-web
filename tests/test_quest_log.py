@@ -190,11 +190,12 @@ class TestObjectivesTick:
 class TestTheJournal:
     """Append-only, in order, and stamped — the record the overlay renders."""
 
-    def test_every_entry_is_exactly_text_and_rounds(self, game_id):
+    def test_every_entry_is_exactly_text_rounds_and_speaker(self, game_id):
         payload = take_the_idol(game_id)
         assert payload["view"]["journal"]
         for entry in payload["view"]["journal"]:
-            assert set(entry) == {"text", "rounds"}
+            # osrlib 2.18.0 added the speaker of an authored beat to its journal entry.
+            assert set(entry) == {"text", "rounds", "speaker"}
 
     def test_the_record_grows_by_appending(self, game_id):
         opening = enter(game_id)["view"]["journal"]

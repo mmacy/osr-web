@@ -485,7 +485,7 @@ class TestThePlayerProjection:
             "speaker",
             "objectives",
         }
-        assert all(set(entry) == {"text", "rounds"} for entry in payload["view"]["journal"])
+        assert all(set(entry) == {"text", "rounds", "speaker"} for entry in payload["view"]["journal"])
 
     def test_no_referee_state_rides_along(self, game_id):
         # Swept over the whole serialized payload of a session that has fired
