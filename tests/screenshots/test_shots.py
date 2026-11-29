@@ -76,8 +76,9 @@ transcript lands on the same beat every run."""
 RAW_ENGINE_TOKENS = ("secret_door:", "room_trap:", "construction:")
 """Token prefixes the engine reports a search find with.
 
-`osrlib.crawl.exploration._reveal` answers a successful search with
-`secret_door:{direction}`, `room_trap:{area_id}` and `construction:{feature_id}`.
+`osrlib.crawl._search._reveal` answers a successful search with
+`secret_door:{direction}`, `room_trap:{area_id}` (with `:{direction}` appended for a
+trap found through a door) and `construction:{feature_id}`.
 The last two carry internal ids. `server/narrate.py::_found_phrase` turns all three
 into English, and these shots are where a regression would otherwise be published
 as an image."""

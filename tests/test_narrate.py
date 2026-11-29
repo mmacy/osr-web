@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 import osrlib.core.events as core_events
 import osrlib.crawl.events as crawl_events
+import pytest
 from osrlib.core.events import Event, SpellBookUpdatedEvent, SpellDisruptedEvent, Visibility
 from osrlib.core.validation import Rejection
 from osrlib.crawl.dungeon import Direction, PartyLocation
@@ -168,9 +169,10 @@ def search(kind, *found, code="exploration.search.found"):
 class TestSearchFinds:
     """The engine reports finds as `kind:detail` tokens — never player-facing text.
 
-    `secret_door:{direction}` carries something the party perceives; `room_trap:{id}`
-    and `construction:{id}` carry internal area and feature ids, which must not reach
-    the transcript.
+    `secret_door:{direction}` carries something the party perceives, and so does the
+    last segment of `room_trap:{id}:{direction}`. The area and feature ids in
+    `room_trap:{id}` and `construction:{id}` are internal and must not reach the
+    transcript.
     """
 
     def test_secret_door_reads_with_its_direction(self):
@@ -244,13 +246,14 @@ class TestSearchFinds:
         assert entry["text"] == "Flarg searches for secret doors and finds nothing."
 
 
-def trap(code="exploration.trap.sprung", character_id="character-0001"):
+def trap(code="exploration.trap.sprung", character_id="character-0001", direction=None):
     return event(
         "trap",
         code,
         visibility=Visibility.PLAYER,
         trap_ref="area:4",
         character_id=character_id,
+        direction=direction,
     )
 
 
@@ -1431,27 +1434,70 @@ class TestAreaResolutionFollowsTheEvent:
 
 
 class TestRoomTrapFinds:
-    """A found room trap reads as a find and states no bearing.
+    """A found room trap names the door it was found through, when the token says so.
 
-    osrlib 1.5.0 widened a `room_traps` search to the searched cell's door edges,
-    so a find can be a trap in the room beyond a door — but
-    `SearchCompletedEvent` carries no position, and the party's *current*
-    position is not the searched one on any whole-log re-render (a page reload, a
-    rename, a restore). A renderer that reconstructed the bearing from the
-    session was reproducibly wrong: a trap found underfoot re-rendered from the
-    corridor as "a trap rigged to the south door", a bearing the engine cannot
-    produce for an enter-trigger trap at all — and the walk had no way to honour
-    `_reveal`'s own guards, so it could point at an undiscovered secret door.
-
-    Stating the bearing is the engine's job (mmacy/osrlib-python#67). Until the
-    token carries it, the renderer renders what the event states.
+    osrlib reports a room trap found through a door as
+    `room_trap:{area_id}:{direction}` and one found in the searched area as
+    `room_trap:{area_id}`. The phrase uses only the token, never the session: the
+    party's current position is not the searched one on a whole-log re-render. An
+    area id is never printed, and it can contain a colon.
     """
 
-    def test_a_room_trap_reads_as_a_find_and_names_no_door(self):
+    @pytest.mark.parametrize("direction", [d.value for d in Direction])
+    def test_a_trap_through_a_door_names_the_door(self, direction):
+        phrase = _found_phrase(f"room_trap:5:{direction}")
+        assert phrase == f"a hidden trap beyond the door to the {direction}"
+        assert "5" not in phrase
+
+    def test_a_trap_in_the_searched_area_keeps_the_plain_phrase(self):
         phrase = _found_phrase("room_trap:5")
         assert phrase == "a hidden trap"
         assert "door" not in phrase
         assert "5" not in phrase
+
+    @pytest.mark.parametrize("last", ["widdershins", "", "NORTH", "up"])
+    def test_a_malformed_direction_falls_back_to_the_plain_phrase(self, last):
+        phrase = _found_phrase(f"room_trap:5:{last}")
+        assert phrase == "a hidden trap"
+        assert "widdershins" not in phrase
+
+    def test_a_token_with_no_detail_falls_back_to_the_plain_phrase(self):
+        assert _found_phrase("room_trap") == "a hidden trap"
+        assert _found_phrase("room_trap:") == "a hidden trap"
+
+    def test_an_area_id_with_a_colon_is_not_printed_and_the_direction_is_the_last_segment(self):
+        phrase = _found_phrase("room_trap:crypt:lower:west")
+        assert phrase == "a hidden trap beyond the door to the west"
+        assert "crypt" not in phrase
+        assert "lower" not in phrase
+
+    def test_an_area_id_with_a_colon_found_in_the_area_keeps_the_plain_phrase(self):
+        phrase = _found_phrase("room_trap:crypt:lower")
+        assert phrase == "a hidden trap"
+        assert "crypt" not in phrase
+        assert "lower" not in phrase
+
+    def test_the_transcript_line_names_the_door(self):
+        entry = combat_narrator()._render_event(search("room_traps", "room_trap:4:north"))
+        assert entry == {
+            "kind": "treasure",
+            "text": "Flarg searches for traps and finds a hidden trap beyond the door to the north!",
+        }
+
+    def test_two_traps_behind_different_doors_read_separately(self):
+        entry = combat_narrator()._render_event(search("room_traps", "room_trap:4:north", "room_trap:6:east"))
+        assert entry["text"] == (
+            "Flarg searches for traps and finds a hidden trap beyond the door to the north "
+            "and a hidden trap beyond the door to the east!"
+        )
+
+    def test_the_trap_found_event_names_the_door_too(self):
+        assert combat_narrator().render([trap("exploration.trap.found", direction="west")]) == [
+            {"kind": "mech", "text": "Flarg finds a trap beyond the door to the west!"}
+        ]
+        assert combat_narrator().render([trap("exploration.trap.found", direction="widdershins")]) == [
+            {"kind": "mech", "text": "Flarg finds a trap!"}
+        ]
 
     def test_the_phrase_never_consults_the_session(self, monkeypatch):
         # Same token, two sessions: one with no `dungeon_state` at all (a
@@ -1463,6 +1509,8 @@ class TestRoomTrapFinds:
         found = search("room_traps", "room_trap:5")
         assert without._render_event(found) == standing._render_event(found)
         assert "door" not in standing._render_event(found)["text"]
+        through_door = search("room_traps", "room_trap:5:north")
+        assert without._render_event(through_door) == standing._render_event(through_door)
 
     def test_the_resolver_takes_no_session_at_all(self):
         # Structural: a module function cannot consult a location by accident.

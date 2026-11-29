@@ -189,7 +189,8 @@ _SEARCH_FIND_WORDS = {
 `room_trap:{area_id}` and `construction:{feature_id}` both carry an id the player
 never sees, so they render as what the search turned up and nothing more. Secret
 doors are handled separately: their token carries a direction, which the party
-really does perceive.
+really does perceive. A `room_trap` token found through a door also ends in the
+door's direction, which `_found_phrase` adds to the trap's phrase.
 """
 
 _UNKNOWN_FIND_WORDS = "something out of place"
@@ -201,39 +202,64 @@ vague find instead.
 """
 
 
+def _trap_beyond_door(direction: str | None) -> str:
+    """The phrase for a hidden room trap, with the door it was found through when one is known.
+
+    Args:
+        direction: The door's direction from the searched cell, as the engine
+            reports it, or `None` for a trap found in the searched area. A value
+            that is not one of the four directions reads as `None`.
+
+    Returns:
+        `a hidden trap beyond the door to the north`, or `a hidden trap` when no
+        known direction is given.
+    """
+    word = _DIRECTION_WORDS.get(direction) if direction is not None else None
+    base = _SEARCH_FIND_WORDS["room_trap"]
+    return f"{base} beyond the door to the {word}" if word else base
+
+
 def _found_phrase(token: str) -> str:
     """One `exploration.search.found` token as a player-facing phrase.
 
-    The engine reports a find as `secret_door:{direction}`, `room_trap:{area_id}`, or
-    `construction:{feature_id}` (`osrlib.crawl.exploration._reveal`).
+    The engine reports a find as `secret_door:{direction}`, `room_trap:{area_id}`,
+    `room_trap:{area_id}:{direction}`, or `construction:{feature_id}`
+    (`osrlib.crawl._search._reveal`). A trap found through a door carries that door's
+    direction, from the searched cell, in a last segment. A trap found in the searched
+    area has no direction segment.
 
-    A `room_trap` token names only the trap's area, which is referee state, so the
-    phrase carries no bearing. osrlib 1.5.0 widened the search to the searched
-    cell's door edges, so the find can be a trap in the room beyond a door — but
-    [`SearchCompletedEvent`][osrlib.crawl.events.SearchCompletedEvent] carries no
-    position, and the party's *current* position is not the searched one on any
-    whole-log re-render (a page reload, a rename, a restore). There is no truthful
-    render-time reconstruction of the bearing; stating it is the engine's job
-    (mmacy/osrlib-python#67), and until the token carries it this renders what the
-    event states and nothing more. Deliberately session-free: this function cannot
-    consult a location even by accident.
+    An area id is written by the adventure's author and can contain a colon, so the
+    token is not split on every colon. The last segment is read as a direction only
+    when it is one of the four direction words, and everything before it is the id,
+    which the phrase never prints. Any other last segment, including one the engine
+    might add later, leaves the plain phrase. A token cannot separate an area
+    whose id itself ends in a direction word, such as `hall:north`, found in the
+    searched area, from area `hall` found through its north door. That token reads as
+    the door until the engine gives the place its own handle (mmacy/osrlib-python#513).
+
+    Deliberately session-free: the party's current position is not the searched
+    one on a whole-log re-render, so the phrase uses only what the token states.
 
     Args:
         token: One entry from a search event's `found` tuple.
 
     Returns:
-        A phrase that reads as English — never the token, never an entity id.
+        A phrase that reads as English, never the token and never an entity id.
 
     Examples:
         ```python
-        _found_phrase("secret_door:east")  # 'a secret door to the east'
-        _found_phrase("room_trap:4")       # 'a hidden trap'
+        _found_phrase("secret_door:east")        # 'a secret door to the east'
+        _found_phrase("room_trap:4")             # 'a hidden trap'
+        _found_phrase("room_trap:4:north")       # 'a hidden trap beyond the door to the north'
         ```
     """
     kind, _, detail = token.partition(":")
     if kind == "secret_door":
         direction = _DIRECTION_WORDS.get(detail)
         return f"a secret door to the {direction}" if direction else "a secret door"
+    if kind == "room_trap":
+        _, separator, last = detail.rpartition(":")
+        return _trap_beyond_door(last if separator else None)
     return _SEARCH_FIND_WORDS.get(kind, _UNKNOWN_FIND_WORDS)
 
 
@@ -761,9 +787,12 @@ class Narrator:
     def _on_trap(self, event):
         who = self.subject(event.character_id) if event.character_id else "Someone"
         whom = self.noun(event.character_id) if event.character_id else "someone"
+        # Set only on a room trap found through a door, as a `Direction` value.
+        door = _DIRECTION_WORDS.get(event.direction) if event.direction else None
+        found = f"{who} finds a trap beyond the door to the {door}!" if door else f"{who} finds a trap!"
         texts = {
             "exploration.trap.sprung": f"A trap springs on {whom}!",
-            "exploration.trap.found": f"{who} finds a trap!",
+            "exploration.trap.found": found,
             "exploration.trap.removed": f"{who} disarms the trap.",
             "exploration.trap.safe": "The trap fails to fire.",
         }
