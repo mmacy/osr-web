@@ -8,6 +8,7 @@ here.
 
 import asyncio
 import importlib.resources
+import re
 from pathlib import Path
 
 import pytest
@@ -58,15 +59,25 @@ def _get(path: str) -> tuple[int, dict[str, str], str]:
 def _license_body(text: str) -> str:
     """Cut a license file down to the part from the product identity designation to the end.
 
+    The cut starts at the line that holds the heading alone. A preamble above it may quote the
+    heading in a sentence, as osrlib's packaged copy does, and that mention is not the start.
+
     Args:
         text: A whole OGL license file.
 
     Returns:
-        The text from `DESIGNATION OF PRODUCT IDENTITY` through `END OF LICENSE`.
+        The text from the `DESIGNATION OF PRODUCT IDENTITY` heading line through `END OF LICENSE`.
     """
-    start = text.index("DESIGNATION OF PRODUCT IDENTITY")
-    end = text.index("END OF LICENSE") + len("END OF LICENSE")
-    return text[start:end]
+    heading = re.search(r"^DESIGNATION OF PRODUCT IDENTITY$", text, re.MULTILINE)
+    assert heading is not None, "the license file has no DESIGNATION OF PRODUCT IDENTITY heading line"
+    end = text.index("END OF LICENSE", heading.start()) + len("END OF LICENSE")
+    return text[heading.start() : end]
+
+
+def test_the_license_body_starts_at_the_heading_line_not_at_a_mention():
+    preamble = 'Everything from "DESIGNATION OF PRODUCT IDENTITY" on reproduces the page.\n\n'
+    license_text = "DESIGNATION OF PRODUCT IDENTITY\n\nThe names.\n\nEND OF LICENSE"
+    assert _license_body(preamble + license_text + "\n") == license_text
 
 
 @pytest.mark.parametrize("name", LICENSE_FILES)
