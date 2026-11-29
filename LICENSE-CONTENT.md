@@ -12,17 +12,12 @@ The original creative work in this repository, namely:
   `content/README.md` is its provenance note.
 - **The test fixtures** (`tests/assets/`) — the barrow and capture adventures, original on
   the same terms.
-- **The documentation screenshots** (`docs/images/`), which depict the above.
+- **The documentation screenshots** (`docs/images/`), for the original content they show. The screenshots also show Open Game Content, such as spell names, saving throws, and class level titles. This license does not cover that content, which is Open Game Content under the Open Game License 1.0a (see `LICENSE-OGL.md`).
 
 ## What this does not cover
 
-- **Source code** — everything under `server/`, `static/`, `scripts/`, and `tests/` — is
-  licensed under the MIT license. See `LICENSE`.
-- **Game content** — the B/X rules this app displays, and the mechanical elements the
-  adventure documents reference (monster and equipment ids, dice expressions,
-  saving-throw categories, treasure types) — is Open Game Content under the Open Game
-  License 1.0a. See `LICENSE-OGL.md`. Nothing in this file adds terms to, or subtracts
-  terms from, that license.
+- **Source code**: the code under `server/`, `static/`, `scripts/`, and `tests/` is licensed under the MIT license. See `LICENSE`. The adventure documents in `tests/assets/` are creative content that this license covers, not code.
+- **Game content**: the B/X rules this app displays and the screenshots show, and the mechanical elements the adventure documents reference (monster and equipment ids, dice expressions, saving-throw categories, treasure types), are Open Game Content under the Open Game License 1.0a. See `LICENSE-OGL.md`. Nothing in this file adds terms to, or subtracts terms from, that license.
 
 ## The license
 

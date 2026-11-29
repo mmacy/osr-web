@@ -21,7 +21,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from osrlib.core.abilities import AbilityScore
 from osrlib.core.character import Character
@@ -69,6 +69,10 @@ app = FastAPI(
 # OSR_WEB_SAVES_DIR override.
 _SAVES_DIR = Path(__file__).resolve().parent.parent / "saves"
 _STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+_REPO_DIR = Path(__file__).resolve().parent.parent
+
+LICENSE_FILES = ("LICENSE", "LICENSE-OGL.md", "LICENSE-CONTENT.md")
+"""The repository's license files, each served at `/<name>` as plain text."""
 
 
 def _saves_dir() -> Path:
@@ -1250,5 +1254,36 @@ def save(game_id: str, body: dict | None = None) -> dict:
         "name": name or _derived_save_name(document["payload"]),
     }
 
+
+def _license_route(text: str):
+    """Build the route handler that serves one license text.
+
+    Args:
+        text: The license file's contents.
+
+    Returns:
+        A handler that returns `text` as UTF-8 plain text.
+    """
+
+    def serve() -> PlainTextResponse:
+        return PlainTextResponse(text)
+
+    return serve
+
+
+# The server transmits Open Game Content to every browser, and OGL section 10
+# requires a copy of the license with every copy distributed, so the license
+# texts are served beside the client. Each is read from the repository file at
+# startup, so a deployment missing one fails to start instead of serving the
+# game without its license. The routes are registered before the static mount
+# below, which would otherwise answer every path.
+for _license_name in LICENSE_FILES:
+    app.add_api_route(
+        f"/{_license_name}",
+        _license_route((_REPO_DIR / _license_name).read_text(encoding="utf-8")),
+        methods=["GET"],
+        response_class=PlainTextResponse,
+        include_in_schema=False,
+    )
 
 app.mount("/", StaticFiles(directory=_STATIC_DIR, html=True), name="static")

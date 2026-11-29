@@ -78,7 +78,7 @@ The hard-won facts are split by the files they constrain into path-scoped rules 
 | `opening-flow.md` | `static/**`, `server/app.py`, `tests/test_saves.py`, `tests/test_opening.py` | How a game begins, ends, and is saved: the screen-state machine and the routes behind it |
 | `client.md` | `static/**`, `tests/screenshots/**` | Client gotchas, the UI's voice and measured layout |
 | `screenshots.md` | `tests/screenshots/**`, `tests/assets/**`, `docs/images/**`, `scripts/check_screenshots.py`, its test, `README.md`, `static/**`, `server/narrate.py` | What moves a README screenshot |
-| `licensing.md` | `README.md`, `LICENSE`, `LICENSE-*.md`, `content/**`, `docs/**` | The three-license split and the OGL facts that must not drift |
+| `licensing.md` | `README.md`, `LICENSE`, `LICENSE-*.md`, `content/**`, `docs/**`, `tests/test_licenses.py` | The three-license split and the OGL facts that must not drift |
 
 A fact goes in the rule for the files it constrains, and in this file only if it applies to every session. A change that falsifies a sentence in either place includes the correction in the same PR. Claude Code loads a rule when a matching file is read with the Read tool (measured: it does, live, with no restart). A shell read (`cat`, `head`, `sed -n`) does not trigger it, so open a file with the Read tool at least once before working on it, or Claude Code never loads the facts about it.
 
