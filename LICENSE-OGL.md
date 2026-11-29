@@ -6,32 +6,22 @@ with its complete Section 15 copyright notice.
 
 ## What is Open Game Content
 
-osr-web displays and transmits Open Game Content that its own source tree does not
-contain. The rules it plays — spell text, monster and equipment statistics, class and
-saving-throw data — are compiled in
-[osrlib](https://github.com/mmacy/osrlib-python) from the Old-School Essentials System
-Reference Document and designated Open Game Content there. A running osr-web server
-transmits that text to the browsers it serves, so **anyone who hosts a public instance is
-distributing Open Game Content** and must keep this file with their deployment.
+osr-web displays and transmits Open Game Content that its source tree does not contain. The rules it plays (spell text, monster and equipment statistics, class and saving-throw data) are compiled in [osrlib](https://github.com/mmacy/osrlib-python) from the Old-School Essentials System Reference Document and designated Open Game Content there. A running osr-web server transmits that text to the browsers it serves, so **anyone who hosts a public instance is distributing Open Game Content**. The server serves this file at `/LICENSE-OGL.md`, and the game's Licenses screen links to it, so keep this file in your deployment.
 
 The game-mechanical elements that adventure documents in this repository reference are
 likewise Open Game Content used under this license: monster and equipment ids, dice
 expressions, saving-throw categories, treasure types, and encounter and trap parameters.
+
+The screenshots in `docs/images/` also show Open Game Content as the running app displays it, such as spell names, saving throws, and class level titles, and that content is used under this license.
 
 osr-web contributes no original Open Game Content of its own, so the Section 15 notice
 below is reproduced as received from osrlib, with no osr-web entry added.
 
 ## What is not Open Game Content
 
-**Source code.** Everything under `server/`, `static/`, `scripts/`, and `tests/` is
-licensed under the MIT license (see `LICENSE`) and is not Open Game Content.
+**Source code.** The code under `server/`, `static/`, `scripts/`, and `tests/` is licensed under the MIT license (see `LICENSE`) and is not Open Game Content. The adventure documents in `tests/assets/` are creative content, not code, and are covered in the next paragraph.
 
-**Creative content.** All original writing and design in the bundled adventure *The Cold
-Vein* (`content/adventure.json`) and in the test fixtures (`tests/assets/`) — prose,
-proper nouns, area and item names, map geometry, quest and journal text, adventure hooks,
-and town description — is licensed under Creative Commons Attribution-NonCommercial 4.0
-International (see `LICENSE-CONTENT.md`) and is not Open Game Content. Its provenance is
-documented in `content/README.md`.
+**Creative content.** All original writing and design in the bundled adventure *The Cold Vein* (`content/adventure.json`), in the test fixtures (`tests/assets/`), and in the screenshots (`docs/images/`) is licensed under Creative Commons Attribution-NonCommercial 4.0 International (see `LICENSE-CONTENT.md`) and is not Open Game Content. That includes prose, proper nouns, area and item names, map geometry, quest and journal text, adventure hooks, and town descriptions. The provenance of *The Cold Vein* is documented in `content/README.md`, and the provenance of the test fixtures in `tests/assets/README.md`.
 
 The two designations that follow are Necrotic Gnome's own, as published with the Old-School
 Essentials System Reference Document.

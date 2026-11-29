@@ -17,6 +17,8 @@ journal and quest-log tests drive (`tests/test_quest_log.py`), and it is checked
 ships no such document at all: its quest goldens (`phase15_quest.json` and friends) are run dumps —
 `command_log`, `event_log`, `final_state` — and will not load through `check_document`.
 
+The file is generated from `build_barrow_adventure()` in osrlib's test suite (`tests/crawl_fixtures.py` in [osrlib-python](https://github.com/mmacy/osrlib-python), added in mmacy/osrlib-python#61), so its names, prose, and layout are the strings and geometry that function writes. The only third-party content it touches is by reference: the `goblin` template id in its spawn reward, which resolves against osrlib's shipped OGL SRD monster catalog at runtime. No SRD prose is copied into the file.
+
 ### The recipe
 
 Generated once from the osrlib checkout, and checked in exactly as written out:

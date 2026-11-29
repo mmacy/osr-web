@@ -1156,6 +1156,27 @@ details.shop-group summary {
   text-overflow: ellipsis;
 }
 
+a.btn { text-decoration: none; }
+
+/* The licenses link sits under the verbs as quiet text, not a fourth button. */
+.door-foot { margin-top: 22px; }
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--faint);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.link-btn:hover { color: var(--muted); }
+
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.licenses-actions { margin-top: 22px; }
+
 /* .btn.accent is an outline button on a dark ground, not a filled amber one:
    the sub-line has to be a dimmed accent, not the near-black a fill would want. */
 .btn.accent .btn-sub { color: rgba(224, 169, 79, 0.85); }

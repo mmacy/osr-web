@@ -2950,7 +2950,7 @@ $("sheet-panel").addEventListener("click", (event) => {
 const TERMINAL_MODES = new Set(["game_over", "victory"]);
 
 const UI = {
-  screen: "game",   // game | title | library | staging | saves | menu | gameover | victory
+  screen: "game",   // game | title | library | staging | saves | menu | licenses | gameover | victory
   origin: "title",  // where Back leads from the flow screens: "title" or "game"
   libSel: null,     // adventure highlighted in the library pane (client-side only)
   staging: null,    // { builderId, state, source: "premade"|"veterans", saveId }
@@ -2973,6 +2973,7 @@ function showScreen(name) {
   else if (name === "staging") renderStaging(card);
   else if (name === "saves") renderSavesBrowser(card);
   else if (name === "menu") renderMenu(card);
+  else if (name === "licenses") renderLicenses(card);
   else if (name === "gameover") renderGameOver(card);
   else if (name === "victory") renderVictory(card);
 }
@@ -2982,6 +2983,7 @@ function goBack() {
   else if (UI.screen === "library") showScreen(UI.origin === "game" ? "menu" : "title");
   else if (UI.screen === "staging") showScreen("library");
   else if (UI.screen === "saves") showScreen(UI.origin === "game" ? "menu" : "title");
+  else if (UI.screen === "licenses") showScreen(UI.origin === "game" ? "menu" : "title");
 }
 
 function saveDate(ts) {
@@ -3023,12 +3025,39 @@ function renderTitle(card) {
         Load game
         <span class="btn-sub">${S.saves.length} saved game${S.saves.length === 1 ? "" : "s"}</span>
       </button>` : ""}
-    </div>`;
+    </div>
+    <div class="door-foot"><button class="link-btn" id="door-licenses" type="button">Licenses</button></div>`;
   const cont = $("door-continue");
   if (cont) cont.addEventListener("click", () => restoreSave(newest.save_id));
   $("door-new").addEventListener("click", () => { UI.origin = "title"; openLibrary(); });
   const load = $("door-load");
   if (load) load.addEventListener("click", () => { UI.origin = "title"; openSavesBrowser(); });
+  $("door-licenses").addEventListener("click", () => { UI.origin = "title"; showScreen("licenses"); });
+}
+
+/* --- the licenses: the server serves each text beside the client --- */
+
+const LICENSES = [
+  { file: "LICENSE-OGL.md", name: "Open Game License 1.0a", covers: "Spells, monsters, classes, and equipment" },
+  { file: "LICENSE-CONTENT.md", name: "Creative Commons BY-NC 4.0", covers: "The original adventures and their writing" },
+  { file: "LICENSE", name: "MIT license", covers: "The source code" },
+];
+
+function renderLicenses(card) {
+  const links = LICENSES.map((l) => `
+      <a class="btn big door-btn" href="${l.file}" target="_blank" rel="noopener">
+        ${esc(l.name)}
+        <span class="btn-sub">${esc(l.covers)}</span>
+      </a>`).join("");
+  card.innerHTML = `
+    <h2 class="overlay-title">Licenses</h2>
+    <div class="overlay-sub">The game rules you see here are Open Game Content. Each license opens in a new tab.</div>
+    <div class="door-actions">${links}
+    </div>
+    <div class="overlay-actions licenses-actions">
+      <button class="btn ghost big" id="lic-back" type="button">Back</button>
+    </div>`;
+  $("lic-back").addEventListener("click", goBack);
 }
 
 /* --- the adventure library: reading costs nothing --- */
@@ -3530,11 +3559,13 @@ function renderMenu(card) {
       <button class="btn big" id="mn-new" type="button">New adventure</button>
       <button class="btn danger big" id="mn-abandon" type="button">Abandon adventure</button>
     </div>
-    <div class="overlay-note">Esc returns to the game. If you load a game, begin a new adventure, or abandon this one, the current game ends and you lose anything you haven't saved.</div>`;
+    <div class="overlay-note">Esc returns to the game. If you load a game, begin a new adventure, or abandon this one, the current game ends and you lose anything you haven't saved.</div>
+    <div class="door-foot"><button class="link-btn" id="mn-licenses" type="button">Licenses</button></div>`;
   $("mn-return").addEventListener("click", () => showScreen("game"));
   $("mn-save").addEventListener("click", saveGame);
   $("mn-load").addEventListener("click", () => { UI.origin = "game"; openSavesBrowser(); });
   $("mn-new").addEventListener("click", () => { UI.origin = "game"; openLibrary(); });
+  $("mn-licenses").addEventListener("click", () => { UI.origin = "game"; showScreen("licenses"); });
   $("mn-abandon").addEventListener("click", async () => {
     const ok = await confirmDialog(
       "Abandon this adventure? The game ends, and you lose anything you haven't saved.",
