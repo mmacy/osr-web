@@ -233,7 +233,7 @@ dev = [
 
 [[package]]
 name = "osrlib"
-version = "2.18.0"
+version = "2.19.0"
 source = { editable = "../osrlib-python" }
 dependencies = [
     { name = "pydantic" },
