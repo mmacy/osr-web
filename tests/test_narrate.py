@@ -23,7 +23,13 @@ from types import SimpleNamespace
 import osrlib.core.events as core_events
 import osrlib.crawl.events as crawl_events
 import pytest
-from osrlib.core.events import Event, SpellBookUpdatedEvent, SpellDisruptedEvent, Visibility
+from osrlib.core.events import (
+    ConditionGainedEvent,
+    Event,
+    SpellBookUpdatedEvent,
+    SpellDisruptedEvent,
+    Visibility,
+)
 from osrlib.core.validation import Rejection
 from osrlib.crawl.dungeon import Direction, PartyLocation
 from osrlib.crawl.events import (
@@ -296,13 +302,8 @@ def hit_points(target="character-0001"):
 
 
 def condition_gained(target="character-0001", condition="blind"):
-    return event(
-        "condition_gained",
-        "effects.condition.gained",
-        visibility=Visibility.PLAYER,
-        target_id=target,
-        condition=condition,
-    )
+    # The engine's own model, because the fallback line reads fields a hand-built stand-in wouldn't declare.
+    return ConditionGainedEvent(target_id=target, condition=condition, visibility=Visibility.PLAYER)
 
 
 def effect_attached(kind="trap_blind"):
