@@ -47,6 +47,15 @@ A crash is a 500 response or a traceback from the server, or an uncaught error t
 - A crash fix includes a test that reproduces the crash.
 - osr-web has no release process, so a crash fix merges to `main` at once, through a pull request that passes the standing gate.
 
+## Defects found along the way
+
+A defect you notice while working on something else is yours to handle, by fixing it or by filing it. Never leave it unrecorded.
+
+- Fix it in the current change only when all three hold: it's in a file the change already edits, a player couldn't observe the fix (it changes nothing the page shows and nothing a response contains), and the fix needs no review of its own.
+- Otherwise file an issue that says where the defect is and how to reproduce it, and name the issue in your report. Filing the issue is handling it.
+- In a review, a defect the branch introduced is fixed in the branch. A defect that `main` already has gets an issue, not a fix in the branch. A branch gets one fix round, and a second review checks only those fixes. Anything else it finds becomes an issue.
+- A crash is the exception, and "Crashes come first" above governs it.
+
 ## Greenfield discipline
 
 Refactor freely and update every call site. The tests and the end-to-end drives are the safety net. No re-exports or aliases kept to preserve an old import path, no deprecation scaffolding, no code kept "just in case". Git history is the archive. Release changes nothing about this: delete, don't deprecate, and add no workarounds, compatibility shims, or other accommodations. Do the right thing even when it's the hard thing, and question existing code and the decisions behind it as the project matures. What was right then may not be right now. The two real constraints are the wire contract below (player-visible state only, never weakened) and osrlib's ownership of every game rule. This app never re-implements or forks one.
