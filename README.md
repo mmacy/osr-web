@@ -1,5 +1,8 @@
 # osr-web
 
+> [!NOTE]
+> osr-web is no longer maintained. To play B/X adventures in a web browser, alone or with friends, use [bxvtt](https://github.com/mmacy/bxvtt).
+
 An old-school dungeon crawler in the browser. It's built on [osrlib](https://github.com/mmacy/osrlib-python), a rules engine for the classic 1981 B/X fantasy adventure game, and it plays any adventure document [osr-forge](https://github.com/mmacy/osr-forge) produces from a tabletop module PDF. *The Cold Vein* ships bundled: an abandoned silver mine above the hamlet of Cinderhope, two levels, twenty-one keyed areas. The library lists every other adventure document the server finds (see [The adventure library](#the-adventure-library)).
 
 The engine owns every rule: movement, light, time, searching, treasure, encounters, reactions, the range-track battle state machine, morale, XP, and death. This app is a thin presentation layer: a FastAPI server that keeps the `GameSession` and its secrets server-side, and a dependency-free web client that renders only what a player is allowed to see.
